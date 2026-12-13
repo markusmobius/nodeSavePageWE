@@ -11,6 +11,8 @@ const { inspectSaved } = require('./fixture/inspect');
 
 let site, checker, browser;
 
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
 before(async () => {
     site = await startFixture();
     checker = await puppeteer.launch({ headless: true });
@@ -224,6 +226,19 @@ test('withPage() rejects misuse and closes the page after errors and timeouts', 
     let pages;
     for (let wait = 0; wait < 30 && (pages = await browser.pages()).length > 1; wait++) await new Promise(resolve => setTimeout(resolve, 1000));
     assert.equal(pages.length, 1, 'pages are closed after errors');
+});
+
+test('a page created only after the time limit expired is closed, and nothing is loaded into it', { timeout: 60000 }, async () => {
+    // Creating a page can take longer than the clean-up waits for it (10 s) on a busy machine
+    let created = null;
+    const slowBrowser = { newPage: () => sleep(10500).then(() => browser.newPage()).then(page => (created = page)) };
+
+    await assert.rejects(savePage(site.base + '/', { browser: slowBrowser, timeout: 50 }), /timed out after 50 ms/);
+
+    for (let wait = 0; wait < 100 && !created?.isClosed(); wait++) await sleep(200);
+    assert.ok(created, 'the page was created');
+    assert.equal(created.isClosed(), true, 'and closed');
+    assert.equal(created.url(), 'about:blank');
 });
 
 test('rejects invalid input and failed saves with clear errors', { timeout: 60000 }, async () => {

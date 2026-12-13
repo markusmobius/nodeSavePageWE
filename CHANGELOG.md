@@ -10,6 +10,7 @@
 
 ### Fixed
 - Filter list downloads that stall time out after 60 seconds (the blocker tries each list up to 4 times). A stalled download could hold up saving for many minutes; now an out-of-date copy is used, or the save fails with "Cannot download ad block lists".
+- If the time limit expired while Chrome was still opening the tab for the page, and opening it took more than 10 seconds (as on a busy machine), the tab was left open in a browser passed as `browser`, and the page was still loaded into it. Now the tab is closed as soon as it exists, and nothing is loaded after the time limit.
 
 ## 1.0.4
 
