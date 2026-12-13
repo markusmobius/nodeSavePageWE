@@ -1,12 +1,12 @@
-import type { Browser, LaunchOptions } from 'puppeteer';
+import type { Browser, BrowserContext, LaunchOptions, Page } from 'puppeteer';
 
 export type AdblockLevel = 'none' | 'annoyances' | 'simple' | 'extended';
 
 export interface SavePageOptions {
     /** File to write the saved page to. */
     path?: string;
-    /** Browser from `launch()` to reuse. It is not closed by `savePage()`. */
-    browser?: Browser;
+    /** Browser from `launch()` to reuse, or one of its browser contexts (for a page without cookies from earlier pages). It is not closed by `savePage()`. */
+    browser?: Browser | BrowserContext;
 
     /** Overall time limit in ms. Default 300000. */
     timeout?: number;
@@ -37,6 +37,12 @@ export interface SavePageOptions {
      * - 'extended': ads, trackers, annoyances and the StevenBlack hosts list
      */
     adblock?: AdblockLevel;
+
+    /**
+     * Called with the page before it is loaded (after save-page-we's own setup), for example to block requests or turn
+     * JavaScript off. Request handlers must use Puppeteer's cooperative interception: save-page-we continues requests with priority 0.
+     */
+    beforeLoad?: (page: Page) => void | Promise<void>;
 
     /** Scroll through the page to trigger lazy-loaded content before saving. Default false. */
     loadLazyContent?: boolean;
@@ -111,6 +117,21 @@ export interface SavePageResult {
 /** Save a web page as a single self-contained HTML file. */
 export function savePage(url: string, options?: SavePageOptions): Promise<SavePageResult>;
 export function savePage(options: SavePageOptions & { url: string }): Promise<SavePageResult>;
+
+/** Options of `save()` in `withPage()`: those of `SavePageOptions` that apply to saving rather than loading the page. */
+export type SaveOptions = Omit<SavePageOptions, 'browser' | 'timeout' | 'navigationTimeout' | 'waitUntil' | 'loadTimeout' | 'fontTimeout' | 'delay' | 'viewport' | 'userAgent' | 'adblock' | 'beforeLoad'>;
+
+/** Saves the page loaded by `withPage()`. Can be called once. Options are added to those given to `withPage()`. */
+export type SaveFunction = (options?: SaveOptions) => Promise<SavePageResult>;
+
+/**
+ * Load a web page as `savePage()` does and call `callback(page, save)` with the loaded Puppeteer page, for example to take
+ * a screenshot of the page that is saved. The page is closed when the callback is done, also after errors, and `timeout`
+ * includes the callback. Resolves to what the callback returns.
+ */
+export function withPage<T>(url: string, options: SavePageOptions, callback: (page: Page, save: SaveFunction) => T | Promise<T>): Promise<T>;
+export function withPage<T>(url: string, callback: (page: Page, save: SaveFunction) => T | Promise<T>): Promise<T>;
+export function withPage<T>(options: SavePageOptions & { url: string }, callback: (page: Page, save: SaveFunction) => T | Promise<T>): Promise<T>;
 
 /** Same as `savePage(options)` - kept for compatibility with earlier versions. */
 export function scrape(task: SavePageOptions & { url: string }): Promise<SavePageResult>;

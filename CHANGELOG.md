@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+
+### Added
+- `withPage(url, options, callback)` loads a page as `savePage()` does and hands the loaded Puppeteer page to the callback, for example to take a screenshot of the same page that is saved. `save()` saves it. The page is closed afterwards, also after errors, and `timeout` includes the callback.
+- `beforeLoad` option: a function called with the page before it is loaded, for example to block requests or turn JavaScript off. Pages loaded with JavaScript turned off can be saved: JavaScript is turned on only to run the saving code. The ad blocker adds no scriptlets to such pages, since they can't run there.
+- `browser` can also be a browser context, so that a page doesn't see cookies from earlier pages without starting a new browser.
+- The `<style>` elements the ad blocker adds to the page have the attribute `data-savepage-adblock`, so they can be told from the page's own.
+
+### Fixed
+- Filter list downloads that stall time out after 60 seconds (the blocker tries each list up to 4 times). A stalled download could hold up saving for many minutes; now an out-of-date copy is used, or the save fails with "Cannot download ad block lists".
+
 ## 1.0.4
 
 ### Fixed

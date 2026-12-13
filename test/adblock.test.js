@@ -46,6 +46,22 @@ test('levels block the right things', async () => {
     }
 });
 
+test('scriptlets are only added to pages whose JavaScript is on', async () => {
+    const engine = await loadAdblocker('annoyances');
+    const frame = javaScript => {
+        const added = [];
+        return { added, page: () => ({ isJavaScriptEnabled: () => javaScript }), addScriptTag: async options => { added.push(options.content); } };
+    };
+
+    const on = frame(true), off = frame(false);
+    await engine.injectScriptletsIntoFrame(on, ['window.scriptlet = 1;']);
+    await engine.injectScriptletsIntoFrame(off, ['window.scriptlet = 1;']);
+
+    assert.equal(on.added.length, 1);
+    assert.match(on.added[0], /window\.scriptlet = 1;/);
+    assert.deepEqual(off.added, []);
+});
+
 test('ad blocking', { timeout: 300000 }, async (t) => {
     const site = await startFixture();
     const checker = await puppeteer.launch({ headless: true });

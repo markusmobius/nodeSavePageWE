@@ -1,6 +1,6 @@
 {
   "name": "save-page-we",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "description": "Save a complete web page as a single self-contained HTML file with headless Chrome - a Node.js port of the Save Page WE browser extension",
   "keywords": [
     "save page",

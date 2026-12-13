@@ -76,6 +76,32 @@ async function saveAll(urls) {
 }
 ```
 
+Pages saved with the same browser share its cookies. To save each page as a first-time visitor without starting a new browser, pass a browser context instead (`const context = await browser.createBrowserContext()`) and close it after the page.
+
+### Working with the loaded page
+
+`withPage(url, options, callback)` loads the page exactly as `savePage()` does and calls `callback(page, save)` with the loaded [Puppeteer page](https://pptr.dev/api/puppeteer.page), for example to take a screenshot of the same page that is saved. `save(options)` saves it and returns the same result as `savePage()`; its options are added to those given to `withPage()` (only options for saving, not for loading). The page is closed when the callback is done, also after errors, and `timeout` includes the callback. `withPage()` returns what the callback returns.
+
+```js
+const { withPage } = require('save-page-we');
+
+withPage('https://www.nytimes.com', { adblock: 'simple' }, async (page, save) => {
+    await page.screenshot({ path: 'nytimes.png' });
+    const { html } = await save({ path: 'nytimes.html' });
+    return html.length;
+});
+```
+
+The `beforeLoad` option is called with the page before it is loaded, for example to turn JavaScript off (`page.setJavaScriptEnabled(false)`) or to block requests. Such pages are saved too: JavaScript is turned on only to run the saving code, and the page's own scripts don't run. Request handlers must use Puppeteer's [cooperative interception](https://pptr.dev/guides/network-interception#cooperative-intercept-mode), because save-page-we handles requests too (it continues them with priority 0):
+
+```js
+withPage(url, {
+    beforeLoad: page => page.on('request', request => {
+        if (!request.isInterceptResolutionHandled() && request.resourceType() === 'media') request.abort('blockedbyclient', 1);
+    })
+}, (page, save) => save());
+```
+
 ## Command line
 
 ```
@@ -117,16 +143,18 @@ savePage('https://www.politico.com', { path: 'politico.html', adblock: 'simple' 
 
 Blocking ads also leaves out ad frames, tracking pixels and empty ad boxes, and saving is often several times faster on ad-heavy news sites. Elements hidden by the filter lists stay hidden in the saved page, and images that were blocked are saved hidden instead of broken. The page being saved is never blocked. The filter lists include fixes for common anti-adblock scripts, so sites like USA Today don't show an "ad blocker detected" message.
 
+The `<style>` elements that hide elements have the attribute `data-savepage-adblock`, so they can be told from the page's own, for example when reading the page's HTML in `withPage()`.
+
 The lists are downloaded when first used, cached for 24 hours in the system temp folder, and kept in memory for the life of the process. If they cannot be downloaded, an out-of-date copy is used.
 
 ## Options
 
-Options are passed as the second argument of `savePage(url, options)`, or together with `url` in a single object.
+Options are passed as the second argument of `savePage(url, options)`, or together with `url` in a single object. `withPage()` takes the same options.
 
 | Option | Default | Description |
 |---|---|---|
 | `path` | | File to write the saved page to |
-| `browser` | | Browser from `launch()` to reuse (not closed by `savePage()`) |
+| `browser` | | Browser from `launch()` to reuse, or one of its browser contexts (not closed by `savePage()`) |
 | `timeout` | `300000` | Overall time limit in ms |
 | `navigationTimeout` | `180000` | Time limit for loading the page in ms |
 | `waitUntil` | | Puppeteer `waitUntil` for navigation. By default it waits for `DOMContentLoaded`, then up to `loadTimeout` ms for the `load` event |
@@ -136,6 +164,7 @@ Options are passed as the second argument of `savePage(url, options)`, or togeth
 | `viewport` | `{ width: 1600, height: 10000 }` | Browser viewport |
 | `userAgent` | browser's own | User agent string. By default the browser's own, without "Headless" |
 | `adblock` | `'annoyances'` | `'none'`, `'annoyances'`, `'simple'` or `'extended'` (see above) |
+| `beforeLoad` | | Function called with the page before it is loaded (see [Working with the loaded page](#working-with-the-loaded-page)) |
 | `loadLazyContent` (or `lazyload`) | `false` | Scroll through the page to trigger lazy-loaded content before saving |
 | `lazyLoadType` | `0` | `0` = scroll page, `1` = shrink page |
 | `lazyLoadMaxTime` | `60` | Maximum seconds spent loading lazy content (stops infinite-scroll pages) |
