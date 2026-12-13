@@ -4,9 +4,7 @@ name: Release
 # GitHub release. A maintainer then approves the staged version with 2FA on npmjs.com (Staged Packages tab) or
 # with `npm stage approve <stage-id>`. See DEVELOPMENT.md.
 #
-# npm authentication, either:
-#   - repository secret NPM_TOKEN: an npm granular access token with "Read and write (stage only)" permission, or
-#   - npm trusted publishing (OIDC) for this workflow, configured on npmjs.com - then no secret is needed.
+# npm authentication: npm trusted publishing (OIDC) for this workflow, configured on npmjs.com - no npm token is stored.
 
 on:
   push:
@@ -52,8 +50,6 @@ jobs:
 
       - name: Stage the package on npm for approval
         run: npm stage publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Create GitHub release
         run: |

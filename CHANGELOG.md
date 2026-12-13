@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+### Fixed
+- A page could stay open in a browser passed as `browser` after the time limit expired: when Chrome was told to close it just as it started loading the URL, the close never finished and the page loaded anyway (seen on Linux). A close that hasn't finished after 5 seconds is now tried again, which closes the page.
+
 ## 1.1.0
 
 ### Added

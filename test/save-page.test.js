@@ -241,6 +241,23 @@ test('a page created only after the time limit expired is closed, and nothing is
     assert.equal(created.url(), 'about:blank');
 });
 
+test('a page whose close never finishes is closed again', { timeout: 60000 }, async () => {
+    // As with Chrome on Linux when a page is closed just as it starts loading the URL: the first close is lost
+    let closes = 0, closed = false;
+    const page = {
+        browser: () => ({ userAgent: () => new Promise(() => { }) }),  // loading gets no further, so the time limit expires
+        close: () => ++closes === 1 ? new Promise(() => { }) : (closed = true, Promise.resolve()),
+        isClosed: () => closed
+    };
+    const start = Date.now();
+
+    await assert.rejects(savePage(site.base + '/', { browser: { newPage: async () => page }, timeout: 50, adblock: 'none' }), /timed out after 50 ms/);
+
+    assert.equal(closes, 2);
+    assert.equal(closed, true);
+    assert.ok(Date.now() - start < 9000, 'closed again after 5 s, not after 10 s');
+});
+
 test('rejects invalid input and failed saves with clear errors', { timeout: 60000 }, async () => {
     await assert.rejects(savePage(), /url is required/);
     await assert.rejects(savePage({ path: 'x.html' }), /url is required/);

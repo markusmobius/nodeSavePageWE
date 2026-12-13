@@ -35,10 +35,9 @@ Releases go through npm's [staged publishing](https://docs.npmjs.com/staged-publ
 
 ### One-time setup
 
-Enable 2FA on your npm account, then choose one way for the workflow to sign in:
+Enable 2FA on your npm account. The workflow signs in to npm with [trusted publishing](https://docs.npmjs.com/trusted-publishers), so no npm token is stored: the package's settings on npmjs.com have a trusted publisher for GitHub Actions with this repository and the workflow `release.yml`, allowed to stage only. A new trusted publisher (for example after renaming the repository or the workflow) must be used once within 2 days, or it expires.
 
-* **Stage-only token:** on npmjs.com, create a granular access token with the permission **Read and write (stage only)** and add it to the GitHub repository as the secret `NPM_TOKEN` (Settings > Secrets and variables > Actions). Before the first release the package doesn't exist yet, so give the token access to all packages; afterwards you can limit it to `save-page-we`.
-* **Trusted publishing (recommended by npm, no secret to manage):** once the package exists, open its settings on npmjs.com, add a trusted publisher for GitHub Actions with this repository and the workflow `release.yml`, and allow it to stage only. Then remove the `NPM_TOKEN` secret.
+The alternative is a granular access token with the permission **Read and write (stage only)**, added to the GitHub repository as the secret `NPM_TOKEN` and given to the staging step as `NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}`. Such tokens expire: an expired one made a release fail with `E401`.
 
 ### Releasing a version
 
